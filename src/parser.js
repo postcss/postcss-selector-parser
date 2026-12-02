@@ -740,6 +740,13 @@ export default class Parser {
         let { space, rawSpace } = this.convertWhitespaceNodesToSpace(
           spaceOrDescendantSelectorNodes,
         );
+        if (this.options.lossy && node.value === "|") {
+          // Keep the descendant space before an empty namespace prefix.
+          space = " ";
+          if (rawSpace) {
+            rawSpace = " " + rawSpace;
+          }
+        }
         node.spaces.before = space;
         node.rawSpaceBefore = rawSpace;
       }
@@ -773,7 +780,9 @@ export default class Parser {
     }
 
     if (this.currToken && this.currToken[TOKEN.TYPE] === tokens.space) {
-      node.spaces.after = this.optionalSpace(this.content());
+      // A bare pipe must stay separate from the preceding combinator.
+      const beforeEmptyNamespace = this.nextToken && this.content(this.nextToken) === "|";
+      node.spaces.after = this.lossySpace(this.content(), beforeEmptyNamespace);
       this.position++;
     }
 

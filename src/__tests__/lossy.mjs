@@ -46,6 +46,15 @@ ava("namespace - all elements without namespace, space before", testLossy, "   |
 ava("namespace - all elements without namespace, space after", testLossy, "|*     ", "|*");
 ava("namespace - tag with no namespace, space before", testLossy, "   |button", "|button");
 ava("namespace - tag with no namespace, space after", testLossy, "|button     ", "|button");
+ava("namespace - descendant tag with no namespace", testLossy, "section  |input", "section |input");
+ava("namespace - descendant universal with no namespace", testLossy, "main\t|*", "main |*");
+ava("namespace - child tag with no namespace", testLossy, "section > |input", "section> |input");
+ava(
+  "namespace - comment in the descendant gap",
+  testLossy,
+  "nav /* note */ |a[href]",
+  "nav /* note */|a[href]",
+);
 ava(
   "namespace - inside attribute, space before",
   testLossy,

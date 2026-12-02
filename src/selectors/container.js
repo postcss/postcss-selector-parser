@@ -7,6 +7,12 @@ export default class Container extends Node {
     super(opts);
     if (!this.nodes) {
       this.nodes = [];
+    } else {
+      for (const node of this.nodes) {
+        if (!node.parent) {
+          node.parent = this;
+        }
+      }
     }
   }
 

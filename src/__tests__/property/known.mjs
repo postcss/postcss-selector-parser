@@ -12,12 +12,6 @@ export const KNOWN = [
     match: (f) => f.type === "combinator" && f.text.includes("/*"),
   },
   {
-    property: "lossy output is stable",
-    tracking: "not filed yet",
-    note: "lossy output drops the whitespace before a `|`, so `a |b` becomes `a|b`",
-    match: (f) => /\s\|(?!=)|\*\/\|/.test(f.input),
-  },
-  {
     property: "values set through the API read back the same",
     tracking: `${ISSUE}357`,
     note:

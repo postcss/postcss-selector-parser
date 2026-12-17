@@ -37,9 +37,6 @@
     "prepare": "npm run build",
     "release": "npx npmpub"
   },
-  "dependencies": {
-    "util-deprecate": "^1.0.2"
-  },
   "license": "MIT",
   "engines": {
     "node": ">=4"

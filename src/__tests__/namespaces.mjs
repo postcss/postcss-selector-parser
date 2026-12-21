@@ -221,3 +221,32 @@ test(
     t.deepEqual(tree.nodes[0].nodes[1].namespace, true);
   },
 );
+
+test("`|` after a class does not make the class a namespace", ".c|a", (t, tree) => {
+  t.deepEqual(tree.nodes[0].nodes.length, 2);
+  t.deepEqual(tree.nodes[0].nodes[0].type, "class");
+  t.deepEqual(tree.nodes[0].nodes[0].value, "c");
+  t.deepEqual(tree.nodes[0].nodes[1].type, "tag");
+  t.deepEqual(tree.nodes[0].nodes[1].namespace, true);
+  t.deepEqual(tree.nodes[0].nodes[1].value, "a");
+});
+
+test("`|` after a tag and class keeps both", "a.c|b", (t, tree) => {
+  t.deepEqual(
+    tree.nodes[0].nodes.map((n) => n.type),
+    ["tag", "class", "tag"],
+  );
+  t.deepEqual(tree.nodes[0].nodes[2].namespace, true);
+});
+
+test("`|*` after an id does not make the id a namespace", "#i|*", (t, tree) => {
+  t.deepEqual(tree.nodes[0].nodes[0].type, "id");
+  t.deepEqual(tree.nodes[0].nodes[0].value, "i");
+  t.deepEqual(tree.nodes[0].nodes[1].type, "universal");
+  t.deepEqual(tree.nodes[0].nodes[1].namespace, true);
+});
+
+test("an escaped dot stays part of the namespace", "a\\.b|c", (t, tree) => {
+  t.deepEqual(tree.nodes[0].nodes[0].namespace, "a.b");
+  t.deepEqual(tree.nodes[0].nodes[0].value, "c");
+});

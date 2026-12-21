@@ -221,3 +221,29 @@ test(
     t.deepEqual(tree.nodes[0].nodes[1].namespace, true);
   },
 );
+
+test("non-ASCII namespace keeps its spelling", "é|a", (t, tree) => {
+  t.deepEqual(tree.nodes[0].nodes[0].namespace, "é");
+  t.deepEqual(tree.toString(), "é|a");
+});
+
+test("escaped namespace keeps its spelling", "\\e9|a", (t, tree) => {
+  t.deepEqual(tree.nodes[0].nodes[0].namespace, "é");
+  t.deepEqual(tree.toString(), "\\e9|a");
+});
+
+test("long escape in a namespace keeps its spelling", "\\0000e9|*", (t, tree) => {
+  t.deepEqual(tree.nodes[0].nodes[0].namespace, "é");
+  t.deepEqual(tree.toString(), "\\0000e9|*");
+});
+
+test("non-ASCII attribute namespace keeps its spelling", "[é|a]", (t, tree) => {
+  t.deepEqual(tree.nodes[0].nodes[0].namespace, "é");
+  t.deepEqual(tree.toString(), "[é|a]");
+});
+
+test("setting a parsed namespace still escapes the new value", "é|a", (t, tree) => {
+  const tag = tree.nodes[0].nodes[0];
+  tag.namespace = "a b";
+  t.deepEqual(tree.toString(), "a\\ b|a");
+});

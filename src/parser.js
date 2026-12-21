@@ -85,6 +85,19 @@ function getTokenSourceSpan(startToken, endToken) {
   );
 }
 
+// The namespace setter escapes its value for output, so `é` would print as
+// `\E9` and `\e9` as `\E9`. A parsed namespace already has a spelling in the
+// source, so keep that one, as class and attribute names do.
+function keepNamespaceSpelling(node, source) {
+  if (typeof source !== "string" || typeof node.namespace !== "string") {
+    return;
+  }
+  if (source !== node.namespace || getProp(node, "raws", "namespace") !== undefined) {
+    ensureObject(node, "raws");
+    node.raws.namespace = source;
+  }
+}
+
 function unescapeProp(node, prop) {
   let value = node[prop];
   if (typeof value !== "string") {
@@ -551,9 +564,15 @@ export default class Parser {
     if (node.operator && node.value === undefined) {
       return this.expected("attribute value", this.currToken[TOKEN.START_POS]);
     }
+    const namespaceSource =
+      typeof node.namespace === "string"
+        ? getProp(node, "raws", "namespace") || node.namespace
+        : undefined;
     unescapeProp(node, "attribute");
     unescapeProp(node, "namespace");
-    this.newNode(new Attribute(node));
+    const attribute = new Attribute(node);
+    keepNamespaceSpelling(attribute, namespaceSource);
+    this.newNode(attribute);
     this.position++;
   }
 
@@ -1352,6 +1371,7 @@ export default class Parser {
       }
       node.namespace = namespace;
       unescapeProp(node, "namespace");
+      keepNamespaceSpelling(node, namespace);
     }
     if (this.spaces) {
       node.spaces.before = this.spaces;

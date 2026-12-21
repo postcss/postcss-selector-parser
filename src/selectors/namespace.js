@@ -1,13 +1,17 @@
 import cssesc from "../util/cssesc";
 import { ensureObject } from "../util";
 import Node from "./node";
+import { ATTRIBUTE } from "./types";
 
 export default class Namespace extends Node {
   get namespace() {
     return this._namespace;
   }
   set namespace(namespace) {
-    if (namespace === undefined || namespace === true || namespace === "*" || namespace === "&") {
+    // `&` is a valid prefix for a tag or universal (`&|a`), but an attribute
+    // cannot take one (`[&|a]` does not parse), so there it is escaped.
+    const nesting = namespace === "&" && this.type !== ATTRIBUTE;
+    if (namespace === undefined || namespace === true || namespace === "*" || nesting) {
       this._namespace = namespace;
       if (this.raws) {
         delete this.raws.namespace;

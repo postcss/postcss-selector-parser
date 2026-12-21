@@ -32,10 +32,4 @@ export const KNOWN = [
         "attribute constructor name",
       ].includes(f.case),
   },
-  {
-    property: "values set through the API read back the same",
-    tracking: "not filed yet",
-    note: "an attribute namespace of `&` prints as `[&|x]`, which does not parse",
-    match: (f) => f.case === "attribute namespace setter" && f.value === "&",
-  },
 ];

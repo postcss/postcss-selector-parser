@@ -221,3 +221,10 @@ test(
     t.deepEqual(tree.nodes[0].nodes[1].namespace, true);
   },
 );
+
+test("a tag namespace of `&` is kept", "&|a", (t, tree) => {
+  const tag = tree.nodes[0].nodes[0];
+  t.deepEqual(tag.namespace, "&");
+  tag.namespace = "&";
+  t.deepEqual(tree.toString(), "&|a");
+});

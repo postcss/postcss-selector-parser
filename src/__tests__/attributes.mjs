@@ -68,6 +68,15 @@ test("namespace with escapes", "[\\31 \\#\\32 |href]", (t, tree) => {
   t.deepEqual(attr.raws.namespace, "\\31");
 });
 
+test("an attribute namespace of `&` is escaped", "[href]", (t, tree) => {
+  let attr = tree.nodes[0].nodes[0];
+  attr.namespace = "&";
+  t.deepEqual(attr.namespace, "&");
+  t.deepEqual(attr.raws.namespace, "\\&");
+  t.deepEqual(tree.toString(), "[\\&|href]");
+  t.deepEqual(parser().astSync(tree.toString()).nodes[0].nodes[0].namespace, "&");
+});
+
 test("attribute selector with a empty value", '[href=""]', (t, tree) => {
   t.deepEqual(tree.nodes[0].nodes[0].attribute, "href");
   t.deepEqual(tree.nodes[0].nodes[0].operator, "=");

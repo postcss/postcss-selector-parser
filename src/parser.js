@@ -85,6 +85,15 @@ function getTokenSourceSpan(startToken, endToken) {
   );
 }
 
+// Whether `splitWord()` would split this word at an unescaped `.` or `#`.
+// `#{` starts a Sass interpolation, which stays part of the word.
+function hasClassOrId(word) {
+  return (
+    indexesOf(word, ".").some((i) => !isEscaped(word, i)) ||
+    indexesOf(word, "#").some((i) => !isEscaped(word, i) && word[i + 1] !== "{")
+  );
+}
+
 function unescapeProp(node, prop) {
   let value = node[prop];
   if (typeof value !== "string") {
@@ -1231,7 +1240,10 @@ export default class Parser {
 
   word(namespace) {
     const nextToken = this.nextToken;
-    if (nextToken && this.content(nextToken) === "|") {
+    // A word that holds a class or id, such as `.c` or `a#i`, is not a
+    // namespace prefix: split it as usual, and the `|` that follows is then
+    // read as an empty namespace, as it is after `[x]` or a pseudo.
+    if (nextToken && this.content(nextToken) === "|" && !hasClassOrId(this.content())) {
       this.position++;
       return this.namespace();
     }

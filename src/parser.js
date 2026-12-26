@@ -930,6 +930,36 @@ export default class Parser {
     this.position++;
   }
 
+  // In a Less guard like `.m() when (a), (b)`, the comma joins conditions.
+  // A space between "when" and "(" is parsed as a descendant combinator.
+  nextLessGuard() {
+    if (this.nestingDepth || this.current.length < 2) {
+      return -1;
+    }
+    const { nodes } = this.current;
+    let i = nodes.length - 1;
+    if (nodes[i].type === types.COMBINATOR && nodes[i].value === " ") {
+      i--;
+    }
+    const keyword = nodes[i];
+    const before = nodes[i - 1];
+    if (
+      !before ||
+      keyword.type !== types.TAG ||
+      keyword.valueToString() !== "when" ||
+      (before.type === types.COMBINATOR && before.value !== " ")
+    ) {
+      return -1;
+    }
+
+    const comma = this.locateNextMeaningfulToken(this.position);
+    if (comma < 0 || this.tokens[comma][TOKEN.TYPE] !== tokens.comma) {
+      return -1;
+    }
+    const next = this.locateNextMeaningfulToken(comma + 1);
+    return next >= 0 && this.tokens[next][TOKEN.TYPE] === tokens.openParenthesis ? next : -1;
+  }
+
   parentheses() {
     let last = this.current.last;
     let unbalanced = 1;
@@ -982,9 +1012,11 @@ export default class Parser {
     } else {
       // I think this case should be an error. It's used to implement a basic parse of media queries
       // but I don't think it's a good idea.
-      let parenStart = this.currToken;
+      // A Less guard list gets its own string node starting at the first "(".
+      const parenStart = last ? openingToken : this.currToken;
       let parenValue = "(";
       let parenEnd;
+      let guardList = false;
       for (;;) {
         while (this.position < this.tokens.length && unbalanced) {
           if (this.currToken[TOKEN.TYPE] === tokens.openParenthesis) {
@@ -1001,20 +1033,28 @@ export default class Parser {
         // appended once. Appending them one by one re-assigned the growing
         // value through the node's setter, which escapes it in full, so the
         // cost grew quadratically with the number of groups.
-        if (
-          unbalanced ||
-          !last ||
-          !this.currToken ||
-          this.currToken[TOKEN.TYPE] !== tokens.openParenthesis
-        ) {
+        if (unbalanced || !last || !this.currToken) {
           break;
+        }
+        if (this.currToken[TOKEN.TYPE] !== tokens.openParenthesis) {
+          const next = this.nextLessGuard();
+          if (next < 0) {
+            break;
+          }
+          guardList = true;
+          while (this.position < next) {
+            if (!this.options.lossy || this.currToken[TOKEN.TYPE] !== tokens.space) {
+              parenValue += this.content();
+            }
+            this.position++;
+          }
         }
         openingToken = this.currToken;
         parenValue += "(";
         unbalanced = 1;
         this.position++;
       }
-      if (last) {
+      if (last && !guardList) {
         last.appendToPropertyAndEscape("value", parenValue, parenValue);
       } else {
         this.newNode(

@@ -1,4 +1,4 @@
-import { test } from "./util/helpers.mjs";
+import { test, throws } from "./util/helpers.mjs";
 
 test("non-standard selector", ".icon.is-$(network)", (t, tree) => {
   let class1 = tree.nodes[0].nodes[0];
@@ -66,3 +66,30 @@ test("styled selector (2)", "${Step}:nth-child(odd)", (t, tree) => {
   t.deepEqual(tree.nodes[0].nodes[1].nodes[0].nodes[0].type, "tag");
   t.deepEqual(tree.nodes[0].nodes[1].nodes[0].nodes[0].value, "odd");
 });
+
+test("Less guard alternatives", ".mixin(@a) when (@a > 10), (@a < -10)", (t, tree) => {
+  t.is(tree.length, 1, "one guarded mixin");
+  t.is(tree.first.last.type, "string");
+  t.is(tree.first.last.value, "(@a > 10), (@a < -10)");
+  t.is(tree.first.last.sourceIndex, 16);
+  t.deepEqual(tree.first.source.end, tree.source.end);
+});
+
+test("Less guard and selector commas", ".m()when(@a),(@b) ,\n (@c), .other", (t, tree) => {
+  t.is(tree.length, 2, "a guarded mixin and a class");
+  t.is(tree.first.last.value, "(@a),(@b) ,\n (@c)");
+  t.deepEqual(tree.first.source.end, { line: 2, column: 5 });
+  t.deepEqual(tree.last.source.start, { line: 2, column: 7 });
+  t.is(tree.last.first.sourceIndex, tree.toString().indexOf(".other"));
+});
+
+test(
+  "commas outside Less guards",
+  "when(a), (b), .x .when(c), (d), .x > when(e), (f), :is(.x when(@a), (@b))",
+  (t, tree) => {
+    t.is(tree.length, 7);
+    t.is(tree.last.first.length, 2);
+  },
+);
+
+throws("unclosed Less guard", ".m() when (@a), (", "Expected a closing parenthesis.");

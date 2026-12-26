@@ -434,8 +434,7 @@ export default class Attribute extends Namespace {
     // Both case sensitivity flags occupy the same slot after the value, so they
     // share the "insensitive" spaces. Each name only resolves when its own flag
     // is the one actually present.
-    let insensitiveSpaces = this._spacesFor("insensitive");
-    count += insensitiveSpaces.before.length;
+    count += this._flagSpaces().before.length;
     if (name === "insensitive") {
       return this.insensitive ? count : -1;
     }
@@ -443,6 +442,27 @@ export default class Attribute extends Namespace {
       return this.sensitive ? count : -1;
     }
     return -1;
+  }
+
+  /**
+   * The spaces around the case-sensitivity flag, with the whitespace that keeps
+   * the flag apart from an unquoted value.
+   */
+  _flagSpaces() {
+    let spaces = this._spacesFor("insensitive");
+    if (
+      !this.quoted &&
+      spaces.before.length === 0 &&
+      !(this.spaces.value && this.spaces.value.after)
+    ) {
+      spaces.before = " ";
+    }
+    // One whitespace character after a hexadecimal escape belongs to the escape,
+    // so `[a=\31 i]` is the value "1i". A second one is needed to end the value.
+    if (UNTERMINATED_HEX_ESCAPE.test(this._stringFor("value") + spaces.before)) {
+      spaces.before += " ";
+    }
+    return spaces;
   }
 
   toString() {
@@ -459,17 +479,9 @@ export default class Attribute extends Namespace {
       // non-standard flag preserved in `raws.insensitiveFlag`.
       let flagProperty = this.sensitive ? "sensitiveFlag" : "insensitiveFlag";
       selector.push(
-        this._stringFor(flagProperty, "insensitive", (attrValue, attrSpaces) => {
-          if (
-            attrValue.length > 0 &&
-            !this.quoted &&
-            attrSpaces.before.length === 0 &&
-            !(this.spaces.value && this.spaces.value.after)
-          ) {
-            attrSpaces.before = " ";
-          }
-          return defaultAttrConcat(attrValue, attrSpaces);
-        }),
+        this._stringFor(flagProperty, "insensitive", (attrValue, attrSpaces) =>
+          defaultAttrConcat(attrValue, attrValue.length > 0 ? this._flagSpaces() : attrSpaces),
+        ),
       );
     }
 
@@ -478,6 +490,10 @@ export default class Attribute extends Namespace {
     return selector.join("");
   }
 }
+
+// A trailing hexadecimal escape followed by at most the one whitespace character
+// that terminates it. An even number of backslashes is escaped backslashes.
+const UNTERMINATED_HEX_ESCAPE = /(?:^|[^\\])(?:\\\\)*\\[\da-f]{1,6}\s?$/i;
 
 const CSSESC_QUOTE_OPTIONS = {
   "'": { quotes: "single", wrap: true },

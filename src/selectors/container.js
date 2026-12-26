@@ -315,7 +315,7 @@ export default class Container extends Node {
   }
 
   reduce(callback, memo) {
-    return this.nodes.reduce(callback, memo);
+    return arguments.length < 2 ? this.nodes.reduce(callback) : this.nodes.reduce(callback, memo);
   }
 
   every(callback) {

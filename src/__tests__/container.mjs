@@ -339,6 +339,31 @@ test("container#reduce", (t) => {
   });
 });
 
+test("container#reduce starts with the first child when no initial value is given", (t) => {
+  const root = parser().astSync("a,b");
+  const result = root.reduce((previous, current, index) => {
+    t.is(previous, root.first);
+    t.is(index, 1);
+    return current;
+  });
+  t.is(result, root.last);
+});
+
+test("container#reduce skips the callback for a single child without an initial value", (t) => {
+  const root = parser().astSync("a");
+  t.is(
+    root.reduce(() => t.fail()),
+    root.first,
+  );
+});
+
+test("empty container#reduce distinguishes an omitted initial value from undefined", (t) => {
+  const root = parser.root();
+  const callback = () => t.fail();
+  t.is(root.reduce(callback, undefined), undefined);
+  t.throws(() => root.reduce(callback), { instanceOf: TypeError });
+});
+
 test("container#filter", (t) => {
   parse("h1, h2, c1, c2", (selectors) => {
     let ast = selectors.filter((selector) => {

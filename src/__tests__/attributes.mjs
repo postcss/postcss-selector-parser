@@ -730,3 +730,43 @@ for (const trailing of ["*", "$", "^", "~", "|"]) {
     t.is(error.name, "Error");
   });
 }
+
+// The whitespace after a hexadecimal escape is part of the escape, so the flag
+// needs another one in front of it to stay out of the value.
+for (const flag of ["i", "s"]) {
+  for (const [value, expected] of [
+    ["1", "\\31 "],
+    ["é", "\\E9 "],
+    ["Café", "Caf\\E9 "],
+    ["a1", "a1"],
+  ]) {
+    ava(`keeps the ${flag} flag apart from the unquoted value ${value}`, (t) => {
+      const root = parser().astSync(`[data-foo=bar ${flag}]`);
+      root.first.first.value = value;
+      t.is(root.toString(), `[data-foo=${expected} ${flag}]`);
+      const attr = parser().astSync(root.toString()).first.first;
+      t.is(attr.value, value);
+      t.is(attr.insensitive, flag === "i");
+      const name = flag === "i" ? "insensitive" : "sensitive";
+      t.is(root.first.first.offsetOf(name), root.toString().lastIndexOf(flag));
+    });
+  }
+}
+
+ava("keeps a flag set after an escaped value apart from it", (t) => {
+  const attr = parser().astSync("[data-foo=\\31]").first.first;
+  attr.insensitive = true;
+  t.is(attr.toString(), "[data-foo=\\31  i]");
+});
+
+ava("adds a single space after an escaped backslash followed by digits", (t) => {
+  const attr = parser().astSync("[data-foo=\\\\31]").first.first;
+  attr.insensitive = true;
+  t.is(attr.toString(), "[data-foo=\\\\31 i]");
+});
+
+ava("does not add whitespace to a parsed flag that is already separated", (t) => {
+  for (const selector of ["[a=\\31  i]", "[a=\\31 /**/ i]", '[a="\\31" i]', '[a="\\31"i]']) {
+    t.is(parser().astSync(selector).toString(), selector);
+  }
+});

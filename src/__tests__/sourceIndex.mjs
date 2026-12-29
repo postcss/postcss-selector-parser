@@ -363,3 +363,40 @@ test("namespaced tag on a later line starts at its namespace", "a,\n  ns|b", (t,
   t.deepEqual(node.source.start.line, 2);
   t.deepEqual(node.source.start.column, 3);
 });
+
+test("Sass interpolation within a class selector", ".#{$classname}", (t, tree) => {
+  const node = tree.nodes[0].nodes[0];
+  t.deepEqual(node.type, "class");
+  t.deepEqual(node.value, "#{$classname}");
+  t.deepEqual(node.sourceIndex, 0, "class starts at the dot");
+  t.deepEqual(
+    node.source,
+    {
+      start: { line: 1, column: 1 },
+      end: { line: 1, column: 14 },
+    },
+    "class source span",
+  );
+});
+
+test("selector following a Sass interpolation", ".a,\n  .prefix-#{$var}.other", (t, tree) => {
+  const [interpolated, other] = tree.nodes[1].nodes;
+  t.deepEqual(interpolated.sourceIndex, 6, "interpolated class starts at the dot");
+  t.deepEqual(
+    interpolated.source,
+    {
+      start: { line: 2, column: 3 },
+      end: { line: 2, column: 17 },
+    },
+    "interpolated class source span",
+  );
+  t.deepEqual(other.sourceIndex, 21, "following class starts at its own dot");
+  t.deepEqual(
+    other.source,
+    {
+      start: { line: 2, column: 18 },
+      end: { line: 2, column: 23 },
+    },
+    "following class source span",
+  );
+});

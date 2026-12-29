@@ -1144,6 +1144,7 @@ export default class Parser {
   }
 
   splitWord(namespace, firstCallback) {
+    const firstToken = this.currToken;
     let nextToken = this.nextToken;
     let word = this.content();
     while (
@@ -1190,9 +1191,13 @@ export default class Parser {
         return firstCallback.call(this, value, indices.length);
       }
       let node;
-      const current = this.currToken;
-      const sourceIndex = current[TOKEN.START_POS] + indices[i];
-      const source = getSource(current[1], current[2] + ind, current[3], current[2] + (index - 1));
+      const sourceIndex = firstToken[TOKEN.START_POS] + ind;
+      const source = getSource(
+        firstToken[TOKEN.START_LINE],
+        firstToken[TOKEN.START_COL] + ind,
+        firstToken[TOKEN.END_LINE],
+        firstToken[TOKEN.START_COL] + index - 1,
+      );
       if (classIndexes.has(ind)) {
         if (value.length === 1) {
           return this.expected("class name", sourceIndex);

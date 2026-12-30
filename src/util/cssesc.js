@@ -52,8 +52,19 @@ function merge(options, defaults) {
   return result;
 }
 
-const regexAnySingleEscape = /[ -,./:-@[-^`{-~]/;
-const regexSingleEscape = /[ -,./:-@[\]^`{-~]/;
+// For a printable ASCII character (0x20 to 0x7E), the same test as
+// /[ -,./:-@[-^`{-~]/
+function isAnySingleEscape(code) {
+  return (
+    code <= 0x2c ||
+    code === 0x2e ||
+    code === 0x2f ||
+    (code >= 0x3a && code <= 0x40) ||
+    (code >= 0x5b && code <= 0x5e) ||
+    code === 0x60 ||
+    code >= 0x7b
+  );
+}
 
 const BACKSLASH = 0x5c;
 const SPACE = 0x20;
@@ -128,12 +139,17 @@ export default function cssesc(string, options) {
   const isIdentifier = options.isIdentifier;
 
   const firstChar = string.charAt(0);
+  const escapeEverything = options.escapeEverything;
+  const quoteCode = quote.charCodeAt(0);
   let output = "";
+  // Start of the characters that are not yet added to the output: they are
+  // added in one slice, before the next escape or at the end.
+  let start = 0;
   let counter = 0;
   const length = string.length;
   while (counter < length) {
-    const character = string.charAt(counter++);
-    let codePoint = character.charCodeAt(0);
+    const index = counter;
+    let codePoint = string.charCodeAt(counter++);
     let value;
     // If it's not a printable ASCII character...
     if (codePoint < 0x20 || codePoint > 0x7e) {
@@ -150,27 +166,24 @@ export default function cssesc(string, options) {
         }
       }
       value = "\\" + codePoint.toString(16).toUpperCase() + " ";
-    } else {
-      if (options.escapeEverything) {
-        if (regexAnySingleEscape.test(character)) {
-          value = "\\" + character;
-        } else {
-          value = "\\" + codePoint.toString(16).toUpperCase() + " ";
-        }
-      } else if (
-        character === "\\" ||
-        (!isIdentifier &&
-          ((character === '"' && quote === character) ||
-            (character === "'" && quote === character))) ||
-        (isIdentifier && regexSingleEscape.test(character))
-      ) {
-        value = "\\" + character;
+    } else if (escapeEverything) {
+      if (isAnySingleEscape(codePoint)) {
+        value = "\\" + string.charAt(index);
       } else {
-        value = character;
+        value = "\\" + codePoint.toString(16).toUpperCase() + " ";
       }
+    } else if (
+      codePoint === BACKSLASH ||
+      (isIdentifier ? isAnySingleEscape(codePoint) : codePoint === quoteCode)
+    ) {
+      value = "\\" + string.charAt(index);
+    } else {
+      continue;
     }
-    output += value;
+    output += string.slice(start, index) + value;
+    start = counter;
   }
+  output = start === 0 ? string : output + string.slice(start);
 
   if (isIdentifier) {
     if (/^-[-\d]/.test(output)) {

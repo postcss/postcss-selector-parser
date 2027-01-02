@@ -116,3 +116,13 @@ throws(
   "[class=~'@{foo}-']",
   'Unexpected "~" found; an operator was already defined.',
 );
+
+// An empty string value is falsy, so `if (node.value)` let a following `=`
+// through and appended it to `operator` instead of reporting an error.
+for (const selector of ['[a=""=]', "[a=''=]", '[a=""=b]', '[a="" = b]']) {
+  throws(
+    `equals after empty attribute value in ${selector}`,
+    selector,
+    'Unexpected "=" found; an operator was already defined.',
+  );
+}

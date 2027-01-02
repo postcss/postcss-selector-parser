@@ -503,7 +503,7 @@ export default class Parser {
           if (!node.attribute) {
             return this.expected("attribute", token[TOKEN.START_POS], content);
           }
-          if (node.value) {
+          if (node.value !== undefined) {
             return this.error('Unexpected "=" found; an operator was already defined.', {
               index: token[TOKEN.START_POS],
             });

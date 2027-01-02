@@ -159,6 +159,34 @@ test("container#each (safe iteration w/ insertAfter)", (t) => {
   t.deepEqual(indexes, [0, 1, 2]);
 });
 
+test("container#each releases the index of an empty iteration", (t) => {
+  const selector = parser.selector();
+  t.is(
+    selector.each(() => t.fail()),
+    undefined,
+  );
+  t.deepEqual(Object.keys(selector.indexes || {}), []);
+});
+
+test("container#each releases only the inner index when a callback throws", (t) => {
+  const root = parser().astSync("a,b");
+  const visited = [];
+  root.each((node) => {
+    visited.push(node.toString());
+    t.throws(
+      () => {
+        root.each(() => {
+          throw new Error("stop");
+        });
+      },
+      { message: "stop" },
+    );
+    node.remove();
+  });
+  t.deepEqual(visited, ["a", "b"]);
+  t.deepEqual(Object.keys(root.indexes), []);
+});
+
 test("container#each (early exit)", (t) => {
   let str = "";
   parse("h1, h2, h3, h4", (selectors) => {

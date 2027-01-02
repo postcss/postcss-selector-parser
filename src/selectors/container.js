@@ -180,25 +180,16 @@ export default class Container extends Node {
     let id = this.lastEach;
     this.indexes[id] = 0;
 
-    if (!this.length) {
-      return undefined;
-    }
-
-    let index, result;
-    while (this.indexes[id] < this.length) {
-      index = this.indexes[id];
-      result = callback(this.at(index), index);
-      if (result === false) {
-        break;
+    try {
+      while (this.indexes[id] < this.length) {
+        const index = this.indexes[id];
+        if (callback(this.at(index), index) === false) {
+          return false;
+        }
+        this.indexes[id] += 1;
       }
-
-      this.indexes[id] += 1;
-    }
-
-    delete this.indexes[id];
-
-    if (result === false) {
-      return false;
+    } finally {
+      delete this.indexes[id];
     }
   }
 
